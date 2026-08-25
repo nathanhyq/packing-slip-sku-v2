@@ -3,6 +3,7 @@ services:
     name: packing-slip-sku-web
     runtime: node
     plan: free
+    rootDir: Packing_Slip_SKU_Plain_Node_Render
     buildCommand: npm install
     startCommand: npm start
     autoDeploy: true
