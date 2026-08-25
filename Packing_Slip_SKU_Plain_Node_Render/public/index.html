@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Packing Slip SKU Enlarger</title>
+  <style>
+    *{box-sizing:border-box} body{margin:0;background:#f5f5f7;color:#171717;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+    main{max-width:760px;margin:0 auto;padding:56px 20px 80px}.card{background:#fff;border:1px solid #e6e6e8;border-radius:18px;padding:30px;box-shadow:0 8px 30px rgba(0,0,0,.05)}
+    h1{margin:0 0 10px;font-size:30px}.sub{margin:0 0 28px;color:#666;line-height:1.55}label{display:block;margin:18px 0 8px;font-weight:650}
+    input[type=url]{width:100%;padding:13px 14px;border:1px solid #cfcfd4;border-radius:10px;font-size:16px}input[type=file]{width:100%}
+    .or{display:flex;align-items:center;gap:12px;margin:22px 0 4px;color:#8a8a8f;font-size:13px}.or:before,.or:after{content:"";height:1px;flex:1;background:#e2e2e5}
+    button{width:100%;margin-top:26px;padding:14px 18px;border:0;border-radius:11px;background:#111;color:#fff;font-weight:700;font-size:16px;cursor:pointer}
+    button:disabled{opacity:.5;cursor:wait}.status{min-height:24px;margin-top:18px;color:#555;line-height:1.45}.error{color:#b42318}
+    .rules{margin-top:24px;padding:16px 18px;background:#f8f8fa;border-radius:12px;color:#555;font-size:14px;line-height:1.7}.small{margin-top:18px;color:#8a8a8f;font-size:12px;line-height:1.5}
+  </style>
+</head>
+<body>
+<main><div class="card">
+  <h1>Packing Slip SKU Enlarger</h1>
+  <p class="sub">粘贴 TikTok Shipping Label + Packing Slip PDF 的直链，或直接上传 PDF。工具会把 Packing Slip 上的 SKU 和 SKU ID 放大到空白区域。</p>
+  <form id="form">
+    <label for="url">PDF 链接</label>
+    <input id="url" name="url" type="url" placeholder="https://example.com/file.pdf">
+    <div class="or">或者</div>
+    <label for="file">上传 PDF</label>
+    <input id="file" name="file" type="file" accept="application/pdf,.pdf">
+    <button id="btn" type="submit">Convert PDF</button>
+  </form>
+  <div id="status" class="status"></div>
+  <div class="rules">固定规则：25pt Bold；每个商品一行；最多 5 行；只修改 Packing Slip；Shipping Label 保持原样。超过 5 行会停止并提示。</div>
+  <div class="small">PDF 链接必须是服务器可直接访问的公开 http/https PDF。需要登录或 Cookie 的链接请直接上传 PDF。</div>
+</div></main>
+<script>
+const form=document.getElementById('form'),btn=document.getElementById('btn'),status=document.getElementById('status');
+form.addEventListener('submit',async e=>{
+  e.preventDefault();
+  status.className='status'; status.textContent='';
+  const fd=new FormData(form);
+  const url=(fd.get('url')||'').trim(), file=fd.get('file');
+  if(!url && (!file || !file.size)){status.className='status error';status.textContent='请提供 PDF 链接或上传 PDF。';return;}
+  btn.disabled=true;btn.textContent='转换中…';status.textContent='正在转换 PDF…';
+  try{
+    const res=await fetch('/convert',{method:'POST',body:fd});
+    if(!res.ok){let msg='转换失败。';try{const j=await res.json();if(j.error)msg=j.error}catch{}throw new Error(msg)}
+    const blob=await res.blob(), href=URL.createObjectURL(blob), a=document.createElement('a');
+    a.href=href;a.download='packing-slip-SKU-enlarged.pdf';document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(href),30000);status.textContent='完成。新的 PDF 已开始下载。';
+  }catch(err){status.className='status error';status.textContent=err.message||'转换失败。'}
+  finally{btn.disabled=false;btn.textContent='Convert PDF'}
+});
+</script>
+</body>
+</html>
